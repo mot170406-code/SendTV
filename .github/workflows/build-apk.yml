@@ -17,6 +17,10 @@ jobs:
 
       - run: unzip -o SendTVReceiver6.zip -d project
 
+      - name: Fix Maven repositories
+        run: |
+          sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral()|g' project/settings.gradle
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
