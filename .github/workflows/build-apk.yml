@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - run: unzip -o SendTVReceiver6.zip -d project
+      - run: unzip -o SendTVReceiver9.zip -d project
 
       - name: Fix Maven repositories
         run: |
