@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - run: unzip -o SendTVReceiver31.zip -d project
+      - run: unzip -o SendTVReceiver32.zip -d project
 
       - name: Fix Maven repositories
         run: |
@@ -32,9 +32,9 @@ jobs:
 
       - run: gradle -p project --no-daemon :app:assembleDebug
 
-      - run: cp project/app/build/outputs/apk/debug/app-debug.apk SendTVReceiver31.apk
+      - run: cp project/app/build/outputs/apk/debug/app-debug.apk SendTVReceiver32.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SendTVReceiver31
-          path: SendTVReceiver31.apk
+          name: SendTVReceiver32
+          path: SendTVReceiver32.apk
