@@ -1,0 +1,83 @@
+name: Publish Send TV Receiver 33
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-receiver33.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sendtv-receiver33-install-v1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: receiver33-install-v1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check public repository and existing release
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          visibility=$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)
+          if [ "$visibility" != PUBLIC ]; then
+            echo '::error::First-install APK must be publicly downloadable.'
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq SendTVReceiver33.apk; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.release.outputs.ready != 'true'
+        run: unzip -o SendTVReceiver33.zip -d project
+
+      - name: Fix Maven repositories
+        if: steps.release.outputs.ready != 'true'
+        run: |
+          sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral()|g' project/settings.gradle
+
+      - uses: actions/setup-java@v4
+        if: steps.release.outputs.ready != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.release.outputs.ready != 'true'
+        with:
+          gradle-version: '8.9'
+
+      - if: steps.release.outputs.ready != 'true'
+        run: gradle -p project --no-daemon :app:assembleDebug
+
+      - name: Publish APK
+        if: steps.release.outputs.ready != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp project/app/build/outputs/apk/debug/app-debug.apk SendTVReceiver33.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" SendTVReceiver33.apk --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" SendTVReceiver33.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Send TV Receiver 33' --notes 'First-install APK for SendTV43' --latest=false
+          fi
+
+      - name: Verify anonymous download
+        run: |
+          curl --fail --location --silent --show-error --max-time 120 \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/SendTVReceiver33.apk" \
+            -o /tmp/receiver33.apk
+          unzip -t /tmp/receiver33.apk >/dev/null
+          unzip -l /tmp/receiver33.apk AndroidManifest.xml | grep -q AndroidManifest.xml
