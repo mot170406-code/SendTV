@@ -1,0 +1,60 @@
+name: Send TV Phone 67 APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Unpack
+        run: unzip -o SendTVPhone67_GitHub.zip -d project
+
+      - name: Build APK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          cd project
+          gradle --no-daemon :app:assembleDebug
+
+      - name: Prepare APK
+        run: |
+          cp project/app/build/outputs/apk/debug/app-debug.apk SendTVPhone67.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify SendTVPhone67.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SendTVPhone67
+          path: SendTVPhone67.apk
+
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view phone-android-v67.0 >/dev/null 2>&1; then
+            gh release create phone-android-v67.0 SendTVPhone67.apk \
+              --target "$GITHUB_SHA" \
+              --title "Send TV Phone 67.0" \
+              --notes "Android Phone - Air Neon" \
+              --prerelease --latest=false
+          fi
