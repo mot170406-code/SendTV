@@ -1,0 +1,41 @@
+name: Send TV 67
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unpack
+        run: unzip -o SendTV67_GitHub.zip 'phone/*' -d project
+
+      - name: Tests and build
+        run: |
+          cd project/phone
+          python -m pip install cryptography
+          python -m unittest discover -v
+          node test_onboarding67.js
+          python build_release.py dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create phone-v67.0 \
+            project/phone/dist/SendTV67_phone.zip \
+            --target "$GITHUB_SHA" \
+            --title "Send TV 67.0" \
+            --notes "Air Neon - Multi-platform" \
+            --prerelease \
+            --latest=false
